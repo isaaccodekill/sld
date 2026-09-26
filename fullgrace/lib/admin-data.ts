@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { clients as demoClients, enquiries as demoEnquiries, reports as demoReports } from "@/lib/mock";
+import { clients as demoClients, reports as demoReports } from "@/lib/mock";
 import type { Client, Enquiry, ProgressReport } from "@/lib/mock/types";
 
 export type ClientInput = Omit<Client, "id" | "sourceEnquiryId"> & { sourceEnquiryId?: string };
@@ -90,15 +90,36 @@ function validateClientInput(input: ClientInput) {
   if (!input.startDate || Number.isNaN(new Date(input.startDate).getTime())) throw new Error("Enter a valid start date.");
 }
 
+const enquiriesChanged = "fullgrace-enquiries-changed";
+
 export function useEnquiries() {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>(demoEnquiries);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   useEffect(() => {
-    void (async () => {
-      const { data } = await createClient().from("enquiries").select("*").order("created_at", { ascending: false });
-      if (data?.length) setEnquiries(data.map(enquiryFromRow));
-    })();
+    let request = 0;
+    let active = true;
+    const refresh = async () => {
+      const current = ++request;
+      const { data, error } = await createClient().from("enquiries").select("*").order("created_at", { ascending: false });
+      if (active && current === request && !error && data) setEnquiries(data.map(enquiryFromRow));
+    };
+    const onChange = () => { void refresh(); };
+    window.addEventListener(enquiriesChanged, onChange);
+    void refresh();
+    return () => {
+      active = false;
+      window.removeEventListener(enquiriesChanged, onChange);
+    };
   }, []);
   return enquiries;
+}
+
+export async function markEnquiriesRead(ids: string[]) {
+  if (!ids.length) return;
+  const { data, error } = await createClient().from("enquiries")
+    .update({ status: "read" }).in("id", ids).eq("status", "new").select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("No unread enquiries were updated. Refresh the inbox and try again.");
+  window.dispatchEvent(new Event(enquiriesChanged));
 }
 
 export async function submitEnquiry(source: Enquiry["source"], payload: Enquiry["payload"]) {
@@ -107,8 +128,10 @@ export async function submitEnquiry(source: Enquiry["source"], payload: Enquiry[
 }
 
 export async function archiveEnquiry(id: string) {
-  const { error } = await createClient().from("enquiries").update({ status: "archived" }).eq("id", id);
+  const { data, error } = await createClient().from("enquiries").update({ status: "archived" }).eq("id", id).select("id").single();
   if (error) throw error;
+  if (!data) throw new Error("The enquiry could not be archived. Please try again.");
+  window.dispatchEvent(new Event(enquiriesChanged));
 }
 
 export function useReports() {

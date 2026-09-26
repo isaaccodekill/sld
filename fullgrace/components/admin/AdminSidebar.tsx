@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEnquiries } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
 import { LogoLockup } from "@/components/ui/Logo";
 import { PuzzleDot } from "@/components/ui/PuzzleDot";
@@ -11,12 +12,13 @@ const items = [
   { href: "/admin/sessions", label: "Session reports", match: "/admin/sessions" },
   { href: "/admin/clients", label: "Clients", match: "/admin/clients" },
   { href: "/admin/reports", label: "Progress reports", match: "/admin/reports" },
-  { href: "/admin/enquiries", label: "Inbox", match: "/admin/enquiries", badge: 3 },
+  { href: "/admin/enquiries", label: "Inbox", match: "/admin/enquiries" },
   { href: "/admin/settings", label: "Settings", match: "/admin/settings" },
 ];
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const unreadCount = useEnquiries().filter((enquiry) => enquiry.status === "new").length;
 
   return (
     <aside className="flex h-full w-full flex-col bg-cream">
@@ -56,9 +58,9 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
                     )}
                     {it.label}
                   </span>
-                  {it.badge && (
+                  {it.label === "Inbox" && unreadCount > 0 && (
                     <span className="ml-3 inline-flex h-5 min-w-[20px] items-center justify-center rounded-[9999px] bg-puzzle-red/15 px-1.5 text-[10px] font-medium text-puzzle-red">
-                      {it.badge}
+                      {unreadCount}
                     </span>
                   )}
                 </Link>

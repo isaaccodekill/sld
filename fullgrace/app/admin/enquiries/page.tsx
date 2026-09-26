@@ -1,13 +1,18 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { enquirySourceLabel } from "@/lib/mock";
-import { useEnquiries } from "@/lib/admin-data";
+import { markEnquiriesRead, useEnquiries } from "@/lib/admin-data";
 import { formatShortDate } from "@/lib/format";
 import { Chip } from "@/components/ui/Chip";
 
 export default function EnquiriesPage() {
   const enquiries = useEnquiries();
+  const [markingRead, setMarkingRead] = useState(false);
+  const [error, setError] = useState("");
+  const unreadIds = enquiries.filter((enquiry) => enquiry.status === "new").map((enquiry) => enquiry.id);
   const sorted = [...enquiries].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
   return (
     <div className="space-y-6">
@@ -16,6 +21,20 @@ export default function EnquiriesPage() {
         <p className="text-sm text-ink-2">
           Messages from the public site. Read, reply out of band, and promote to a client when you're ready.
         </p>
+        <Button variant="outline" size="sm" disabled={markingRead || !unreadIds.length} onClick={async () => {
+          setMarkingRead(true);
+          setError("");
+          try {
+            await markEnquiriesRead(unreadIds);
+          } catch {
+            setError("Could not mark enquiries as read. Please try again.");
+          } finally {
+            setMarkingRead(false);
+          }
+        }}>
+          {markingRead ? "Marking as read…" : "Mark all as read"}
+        </Button>
+        {error && <p role="alert" className="text-sm text-puzzle-red">{error}</p>}
       </header>
 
       <div className="grid gap-3 md:hidden">
@@ -47,7 +66,7 @@ export default function EnquiriesPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {sorted.map((e, index) => (
-              <tr data-tour={index === 0 ? "enquiries-list" : undefined} key={e.id} className="hover:bg-cream-2/40">
+              <tr data-tour={index === 0 ? "enquiries-list" : undefined} key={e.id} className="relative hover:bg-cream-2/40 focus-within:bg-cream-2/40">
                 <td className="p-3">
                   {e.status === "new" ? (
                     <span aria-label="Unread" className="inline-block h-2 w-2 rounded-full bg-puzzle-red" />
@@ -64,8 +83,8 @@ export default function EnquiriesPage() {
                 </td>
                 <td className="p-3">
                   <div className="truncate text-ink">
-                    <Link href={`/admin/enquiries/${e.id}`} className="font-medium hover:underline">
-                      {e.payload.parentName ?? e.payload.referrerName}
+                    <Link href={`/admin/enquiries/${e.id}`} className="font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-green">
+                      {e.payload.parentName ?? e.payload.referrerName ?? "Website enquiry"}
                     </Link>
                   </div>
                   {e.payload.childFirstName && (
@@ -78,9 +97,9 @@ export default function EnquiriesPage() {
                   )}
                 </td>
                 <td className="p-3">
-                  <Link href={`/admin/enquiries/${e.id}`} className="block truncate text-ink-2 hover:text-ink">
-                    {e.payload.concern ?? e.payload.message}
-                  </Link>
+                  <span className="block truncate text-ink-2">
+                    {e.payload.concern ?? e.payload.message ?? "Open to read the full enquiry."}
+                  </span>
                 </td>
                 <td className="p-3 text-right font-mono text-[11px] uppercase tracking-wider text-ink-3">
                   {formatShortDate(e.receivedAt)}

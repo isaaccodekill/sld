@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { enquirySourceLabel } from "@/lib/mock";
-import { archiveEnquiry, useClients, useEnquiries } from "@/lib/admin-data";
+import { archiveEnquiry, markEnquiriesRead, useClients, useEnquiries } from "@/lib/admin-data";
 import { formatDate } from "@/lib/format";
 import { Chip } from "@/components/ui/Chip";
 import { LinkButton, Button } from "@/components/ui/Button";
@@ -13,7 +13,20 @@ export default function EnquiryDetail({ params }: { params: { id: string } }) {
   const enquiries = useEnquiries();
   const { clients } = useClients();
   const enquiry = enquiries.find((item) => item.id === params.id);
-  const [archiving, setArchiving] = useState(false);
+  const [saving, setSaving] = useState<"read" | "archived" | null>(null);
+  const [error, setError] = useState("");
+  async function changeStatus(status: "read" | "archived") {
+    setSaving(status);
+    setError("");
+    try {
+      if (status === "read") await markEnquiriesRead([params.id]);
+      else await archiveEnquiry(params.id);
+    } catch {
+      setError("Could not update this enquiry. Please try again.");
+    } finally {
+      setSaving(null);
+    }
+  }
   if (!enquiry) return <div className="rounded-2xl border border-line bg-white p-8"><h1 className="font-display text-2xl">Loading enquiry…</h1><Link href="/admin/enquiries" className="mt-4 inline-block text-green">← Back to inbox</Link></div>;
 
   const promotedClient = enquiry.promotedToClientId ? clients.find((item) => item.id === enquiry.promotedToClientId) : null;
@@ -108,9 +121,15 @@ export default function EnquiryDetail({ params }: { params: { id: string } }) {
             Register as client →
           </LinkButton>
         )}
-        <Button variant="ghost" size="md" disabled={enquiry.status === "archived" || archiving} onClick={async () => { setArchiving(true); await archiveEnquiry(enquiry.id); window.location.reload(); }}>
-          {enquiry.status === "archived" ? "Archived" : archiving ? "Archiving…" : "Mark as archived"}
+        {enquiry.status !== "archived" && (
+          <Button variant="outline" size="md" disabled={enquiry.status === "read" || saving !== null} onClick={() => void changeStatus("read")}>
+            {enquiry.status === "read" ? "Read" : saving === "read" ? "Marking as read…" : "Mark as read"}
+          </Button>
+        )}
+        <Button variant="ghost" size="md" disabled={enquiry.status === "archived" || saving !== null} onClick={() => void changeStatus("archived")}>
+          {enquiry.status === "archived" ? "Archived" : saving === "archived" ? "Archiving…" : "Mark as archived"}
         </Button>
+        {error && <p role="alert" className="w-full text-sm text-puzzle-red">{error}</p>}
       </section>
     </div>
   );
