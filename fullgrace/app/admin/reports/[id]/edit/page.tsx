@@ -1,5 +1,7 @@
 "use client";
 
+import { defaultReportHeadings } from "@/lib/report-headings";
+import { ReportHeadingFields } from "@/components/admin/ReportHeadingFields";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -26,6 +28,8 @@ export default function EditProgressReportPage() {
 function ProgressReportForm({ report, clients }: { report: ProgressReport; clients: ReturnType<typeof useClients>["clients"] }) {
   const router = useRouter();
   const [form, setForm] = useState({
+    ...defaultReportHeadings,
+    ...report.sections.headings,
     clientId: report.clientId,
     title: report.title || report.occasionNote || "Progress report",
     occasion: report.occasionNote || "Progress review",
@@ -51,7 +55,7 @@ function ProgressReportForm({ report, clients }: { report: ProgressReport; clien
           setSaving(true);
           setError("");
           try {
-            await updateProgressReport({ id: report.id, clientId: form.clientId, windowStart: form.windowStart, windowEnd: form.windowEnd, occasion: form.occasion, title: form.title, sections: { opening: form.opening, focus: form.focus, noticing: form.noticing, home: form.home, nextSteps: form.nextSteps } });
+            await updateProgressReport({ id: report.id, clientId: form.clientId, windowStart: form.windowStart, windowEnd: form.windowEnd, occasion: form.occasion, title: form.title, sections: { opening: form.opening, focus: form.focus, noticing: form.noticing, home: form.home, nextSteps: form.nextSteps, openingHeading: form.openingHeading, focusHeading: form.focusHeading, noticingHeading: form.noticingHeading, homeHeading: form.homeHeading, nextStepsHeading: form.nextStepsHeading } });
             router.push(`/admin/reports/${report.id}?updated=1`);
             router.refresh();
           } catch (reason) {
@@ -68,6 +72,7 @@ function ProgressReportForm({ report, clients }: { report: ProgressReport; clien
           <Input label="Review period ends" required type="date" value={form.windowEnd} onChange={(event) => set("windowEnd", event.target.value)} />
           <Input className="md:col-span-2" label="Occasion" value={form.occasion} onChange={(event) => set("occasion", event.target.value)} />
         </div>
+        <ReportHeadingFields headings={form} onChange={set} />
         <Textarea label="Opening note" rows={5} value={form.opening} onChange={(event) => set("opening", event.target.value)} />
         <Textarea label="What we have been working on" hint="Put each focus area on a new line." rows={5} value={form.focus} onChange={(event) => set("focus", event.target.value)} />
         <Textarea label="Progress we are noticing" rows={7} value={form.noticing} onChange={(event) => set("noticing", event.target.value)} />

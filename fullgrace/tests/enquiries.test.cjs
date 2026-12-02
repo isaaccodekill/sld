@@ -21,6 +21,7 @@ function setup(result) {
   vm.runInNewContext(source, {
     exports, Event, window: events,
     require(name) {
+      if (name === "./report-headings") return { defaultReportHeadings: {} };
       if (name === "react") return {
         useState(initial) { state = initial; return [state, (value) => { state = value; }]; },
         useEffect(effect) { cleanup = effect(); },

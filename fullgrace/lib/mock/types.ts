@@ -1,3 +1,4 @@
+import type { ReportHeadings } from "../report-headings";
 export type ClientTag = "speech_delay" | "asd" | "downs" | "other";
 export type ClientStatus = "active" | "paused" | "discharged";
 export type SessionType = "assessment" | "therapy" | "parent_consult" | "review";
@@ -67,6 +68,7 @@ export type ProgressReport = {
   windowEnd: string;
   occasionNote?: string;
   sections: {
+    headings?: ReportHeadings;
     note: string;
     workingOn: string[];
     noticing: string;

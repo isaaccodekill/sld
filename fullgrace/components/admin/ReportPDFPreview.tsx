@@ -1,3 +1,4 @@
+import { defaultReportHeadings } from "@/lib/report-headings";
 import type { Client, ProgressReport, Therapist } from "@/lib/mock";
 import { formatDate } from "@/lib/format";
 import { BUSINESS_ADDRESS_LINE_1, BUSINESS_ADDRESS_LINE_2, BUSINESS_EMAIL, BUSINESS_NAME, BUSINESS_PHONE } from "@/lib/constants";
@@ -46,11 +47,11 @@ export function ReportPDFPreview({ client, therapist, report, sessionCount }: Pr
         </p>
       </div>
 
-      <Section title="A note from your therapist">
-        <p>{report.sections.note}</p>
+      <Section title={report.sections.headings?.openingHeading ?? defaultReportHeadings.openingHeading}>
+        <p className="whitespace-pre-wrap">{report.sections.note}</p>
       </Section>
 
-      <Section title="What we've been working on">
+      <Section title={report.sections.headings?.focusHeading ?? defaultReportHeadings.focusHeading}>
         <ul className="list-disc space-y-1.5 pl-5">
           {report.sections.workingOn.map((w, i) => (
             <li key={i}>{w}</li>
@@ -58,11 +59,11 @@ export function ReportPDFPreview({ client, therapist, report, sessionCount }: Pr
         </ul>
       </Section>
 
-      <Section title="What we're noticing">
+      <Section title={report.sections.headings?.noticingHeading ?? defaultReportHeadings.noticingHeading}>
         <p className="whitespace-pre-wrap">{report.sections.noticing}</p>
       </Section>
 
-      <Section title="Suggestions for home">
+      <Section title={report.sections.headings?.homeHeading ?? defaultReportHeadings.homeHeading}>
         <ul className="list-disc space-y-1.5 pl-5">
           {report.sections.homeSuggestions.map((s, i) => (
             <li key={i}>{s}</li>
@@ -70,8 +71,8 @@ export function ReportPDFPreview({ client, therapist, report, sessionCount }: Pr
         </ul>
       </Section>
 
-      <Section title="What's next">
-        <p>{report.sections.whatsNext}</p>
+      <Section title={report.sections.headings?.nextStepsHeading ?? defaultReportHeadings.nextStepsHeading}>
+        <p className="whitespace-pre-wrap">{report.sections.whatsNext}</p>
       </Section>
 
       <footer className="mt-12 border-t border-line pt-6">

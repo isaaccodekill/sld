@@ -1,5 +1,7 @@
 "use client";
 
+import { defaultReportHeadings } from "./report-headings";
+
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { clients as demoClients, reports as demoReports } from "@/lib/mock";
@@ -274,6 +276,7 @@ function reportFromRow(row: Record<string, any>): ProgressReport {
     windowEnd: row.window_end,
     occasionNote: row.occasion ?? undefined,
     sections: {
+      headings: Object.fromEntries(Object.entries(defaultReportHeadings).map(([key, fallback]) => [key, sections[key] ?? fallback])) as typeof defaultReportHeadings,
       note: sections.opening ?? "",
       workingOn: (sections.focus ?? "").split("\n").filter(Boolean),
       noticing: sections.noticing ?? "",
